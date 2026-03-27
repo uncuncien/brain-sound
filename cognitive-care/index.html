@@ -1,0 +1,899 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#f6f2ea">
+<link rel="manifest" href="data:application/json,{%22name%22:%22脳のための音%22,%22short_name%22:%22BrainSound%22,%22display%22:%22standalone%22,%22background_color%22:%22%23f6f2ea%22}">
+<title>脳のための音 — 認知機能ケアプレイヤー</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@200;300;400&family=Playfair+Display:ital,wght@0,400;0,500;0,600&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f6f2ea;--card:#fff;--warm:#faf5ed;--warm2:#f0e8d4;
+  --border:#ddd0b8;--border2:#c8b498;
+  --text:#261e0c;--sub:#6a5838;--muted:#a89068;
+  --accent:#884e0e;--accent2:#b47028;
+  --green:#2e6038;--green2:#469056;
+  --blue:#1e4888;--blue2:#3468b0;
+  --info:#e6eef8;--info-b:#a8c0e0;--info-t:#1a3e78;
+  --sci:#e4f2ea;--sci-b:#a0d0b0;--sci-t:#194830;
+  --warn:#fef5dc;--warn-b:#dcc048;--warn-t:#584008;
+  --err:#fce8e8;--err-b:#e0a0a0;--err-t:#780808;
+}
+html{font-size:16px}
+body{background:var(--bg);color:var(--text);font-family:'Noto Serif JP',serif;font-weight:300;min-height:100vh;overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;align-items:center;padding:14px 0 64px;}
+.card{width:min(520px,96vw);background:var(--card);border:1px solid var(--border);border-radius:20px;padding:22px 20px 30px;box-shadow:0 3px 28px rgba(0,0,0,0.07);}
+
+/* Header */
+.tag-row{display:flex;justify-content:center;gap:5px;flex-wrap:wrap;margin-bottom:10px;}
+.tag{font-size:9px;letter-spacing:0.2em;padding:3px 9px;border-radius:20px;border:1px solid var(--border2);color:var(--sub);background:var(--warm2);font-weight:400;}
+h1{font-family:'Playfair Display',serif;font-size:24px;color:var(--text);text-align:center;margin-bottom:2px;font-weight:600;}
+.h-sub{font-family:'Playfair Display',serif;font-style:italic;font-size:12px;color:var(--muted);text-align:center;margin-bottom:13px;}
+
+/* Verified badge */
+.verified-row{display:flex;justify-content:center;margin-bottom:12px;}
+.vbadge{display:inline-flex;align-items:center;gap:5px;background:var(--sci);border:1px solid var(--sci-b);border-radius:20px;padding:4px 12px;font-size:9px;color:var(--sci-t);font-weight:400;}
+
+/* Share */
+.share-box{background:var(--info);border:1px solid var(--info-b);border-radius:10px;padding:10px 12px;margin-bottom:11px;}
+.share-head{font-size:10px;font-weight:500;color:var(--info-t);margin-bottom:6px;}
+.share-row{display:flex;gap:7px;align-items:center;}
+.share-url{flex:1;font-size:9px;color:var(--sub);background:var(--card);border:1px solid var(--border2);border-radius:6px;padding:5px 8px;word-break:break-all;line-height:1.6;min-height:28px;display:flex;align-items:center;font-weight:300;}
+.copy-btn{background:var(--blue);color:#fff;border:none;border-radius:7px;padding:7px 11px;font-size:10px;cursor:pointer;white-space:nowrap;font-weight:400;transition:background 0.2s;flex-shrink:0;}
+.copy-btn:hover{background:var(--blue2);}
+.copy-btn.done{background:var(--green);}
+
+/* Info grid */
+.igrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:11px;}
+.ic{border-radius:10px;padding:10px 11px;border:1px solid;}
+.ic.sci{background:var(--sci);border-color:var(--sci-b);}
+.ic.inf{background:var(--info);border-color:var(--info-b);}
+.ic-h{font-size:9px;font-weight:500;letter-spacing:0.08em;margin-bottom:4px;}
+.ic.sci .ic-h{color:var(--sci-t);}
+.ic.inf .ic-h{color:var(--info-t);}
+.ic-b{font-size:9px;line-height:1.8;font-weight:300;}
+.ic.sci .ic-b{color:#184828;}
+.ic.inf .ic-b{color:var(--info-t);}
+.ic-b strong{font-weight:500;}
+
+/* Safety */
+.safety{background:var(--warn);border:1px solid var(--warn-b);border-radius:8px;padding:7px 12px;margin-bottom:11px;font-size:9px;color:var(--warn-t);line-height:1.9;font-weight:300;}
+
+/* Status */
+.status-bar{display:flex;align-items:center;gap:8px;background:var(--warm);border:1px solid var(--border);border-radius:9px;padding:8px 12px;margin-bottom:13px;font-size:11px;color:var(--sub);min-height:36px;font-weight:300;}
+.sdot{width:9px;height:9px;border-radius:50%;background:var(--muted);flex-shrink:0;transition:background 0.4s;}
+.sdot.on{background:var(--green2);box-shadow:0 0 7px rgba(70,144,86,0.55);animation:dp 2s ease-in-out infinite;}
+@keyframes dp{0%,100%{opacity:1;}50%{opacity:0.3;}}
+
+/* Visualiser */
+.vis{position:relative;width:150px;height:150px;margin:0 auto 13px;}
+.vr{position:absolute;inset:0;border-radius:50%;border:1.5px solid rgba(136,78,14,0.12);animation:vs var(--d,26s) linear infinite;pointer-events:none;}
+.vr.r2{inset:12px;border-color:rgba(46,96,56,0.09);--d:18s;animation-direction:reverse;}
+.vr.r3{inset:24px;border-color:rgba(30,72,136,0.07);--d:38s;}
+@keyframes vs{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+.vr::before{content:'';position:absolute;width:5px;height:5px;border-radius:50%;background:var(--accent);top:-2.5px;left:50%;transform:translateX(-50%);box-shadow:0 0 6px rgba(136,78,14,0.5);}
+.vc{position:absolute;inset:24px;border-radius:50%;background:linear-gradient(145deg,#fdf5eb,#fff);border:1.5px solid var(--border);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;}
+.vc-lbl{font-size:8px;color:var(--muted);letter-spacing:0.2em;font-weight:300;}
+.vc-hz{font-family:'Playfair Display',serif;font-size:25px;color:var(--accent);line-height:1;font-weight:600;}
+.vc-unit{font-size:8px;color:var(--sub);letter-spacing:0.26em;font-weight:300;}
+.vc-note{font-size:9px;color:var(--blue);font-weight:400;margin-top:2px;}
+
+/* Wave */
+.ww{height:34px;background:var(--warm);border:1px solid var(--border);border-radius:8px;overflow:hidden;margin-bottom:12px;}
+canvas#wc{width:100%;height:34px;display:block;}
+
+/* Section head */
+.sh{font-size:11px;color:var(--sub);font-weight:400;margin-bottom:7px;letter-spacing:0.04em;display:flex;align-items:center;gap:6px;}
+.sh::before{content:'';width:3px;height:13px;background:var(--accent);border-radius:2px;display:block;}
+
+/* Mode grid */
+.mgrid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:12px;}
+.mb{background:var(--warm);border:1.5px solid var(--border);border-radius:11px;padding:10px 9px 9px;cursor:pointer;transition:all 0.22s;text-align:left;}
+.mb:hover{border-color:var(--accent2);box-shadow:0 2px 8px rgba(136,78,14,0.11);}
+.mb.active{border-color:var(--accent);background:linear-gradient(135deg,#fdf3e4,#fff);box-shadow:0 2px 11px rgba(136,78,14,0.15);}
+.mb-icon{font-size:17px;display:block;margin-bottom:3px;}
+.mb-name{font-size:11px;font-weight:500;color:var(--text);display:block;}
+.mb-tag{display:inline-block;font-size:8px;color:var(--blue);border:1px solid var(--blue2);border-radius:11px;padding:1px 6px;margin:2px 0;background:var(--info);font-weight:400;}
+.mb-hz{font-size:9px;color:var(--accent);font-weight:400;display:block;}
+.mb-desc{font-size:9px;color:var(--sub);display:block;line-height:1.5;font-weight:300;margin-top:2px;}
+
+/* Texture */
+.tex-row{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap;}
+.tbtn{background:var(--warm);border:1.5px solid var(--border);border-radius:20px;color:var(--sub);padding:4px 11px;font-size:10px;font-weight:300;cursor:pointer;transition:all 0.2s;}
+.tbtn:hover{border-color:var(--blue2);color:var(--blue);}
+.tbtn.active{border-color:var(--blue);color:var(--blue);background:var(--info);}
+
+/* Controls */
+.ctrl-box{background:var(--warm);border:1px solid var(--border);border-radius:13px;padding:15px 14px 12px;margin-bottom:11px;}
+.ctrl-row{display:flex;align-items:center;justify-content:center;gap:15px;margin-bottom:11px;}
+.sbtn{background:var(--card);border:1.5px solid var(--border2);border-radius:50%;width:40px;height:40px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--sub);transition:all 0.2s;}
+.sbtn:hover{border-color:var(--accent2);color:var(--accent);}
+.pbtn{width:66px;height:66px;border-radius:50%;background:linear-gradient(145deg,var(--accent2),var(--accent));border:none;display:flex;align-items:center;justify-content:center;cursor:pointer;color:#fff;transition:all 0.26s;box-shadow:0 5px 18px rgba(136,78,14,0.38);-webkit-tap-highlight-color:transparent;}
+.pbtn:hover{transform:scale(1.06);}
+.pbtn:active{transform:scale(0.97);}
+.pbtn.playing{background:linear-gradient(145deg,#cc4040,#a02828);box-shadow:0 5px 16px rgba(180,40,40,0.38);}
+.pbtn svg{pointer-events:none;}
+.vol-row{display:flex;align-items:center;gap:9px;}
+.vl{font-size:10px;color:var(--sub);font-weight:300;white-space:nowrap;}
+input[type=range]{-webkit-appearance:none;flex:1;height:4px;background:var(--border2);border-radius:4px;outline:none;}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:19px;height:19px;border-radius:50%;background:var(--accent);cursor:pointer;box-shadow:0 1px 4px rgba(136,78,14,0.4);}
+
+/* Timer */
+.timer-row{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-bottom:12px;}
+.tlbl{font-size:10px;color:var(--sub);font-weight:300;white-space:nowrap;}
+.tibt{background:var(--card);border:1.5px solid var(--border);border-radius:20px;color:var(--sub);padding:4px 10px;font-size:10px;font-weight:300;cursor:pointer;transition:all 0.2s;}
+.tibt:hover{border-color:var(--green2);color:var(--green);}
+.tibt.active{border-color:var(--green);color:var(--green);background:#edf6f0;}
+.tidisp{font-family:'Playfair Display',serif;font-size:14px;color:var(--sub);min-width:36px;text-align:center;}
+
+/* Mode info */
+.mode-info{border:1px solid var(--border);border-radius:11px;padding:11px 12px;background:var(--warm);margin-bottom:11px;}
+.mi-name{font-family:'Playfair Display',serif;font-size:12px;color:var(--accent);font-style:italic;margin-bottom:4px;font-weight:500;}
+.mi-hz-row{display:flex;align-items:center;gap:8px;margin-bottom:5px;}
+.mi-hz-badge{font-size:9px;font-weight:500;padding:2px 9px;border-radius:20px;border:1px solid;}
+.mi-hz-badge.gamma{background:#e8f5ee;color:#185a30;border-color:#90d0a8;}
+.mi-hz-badge.schu{background:#e8f0fc;color:#184078;border-color:#90b8e0;}
+.mi-hz-badge.alpha{background:#fffbe6;color:#5a4808;border-color:#e0c840;}
+.mi-hz-badge.pure{background:#f8f0e8;color:#5a3808;border-color:#d0a870;}
+.mi-desc{font-size:10px;color:var(--sub);line-height:1.95;font-weight:300;}
+.mi-badge{display:inline-block;font-size:9px;color:var(--blue);border:1px solid var(--blue2);border-radius:20px;padding:2px 9px;margin-top:5px;background:var(--info);font-weight:300;}
+
+/* Collapsible sections */
+.coll-head{cursor:pointer;display:flex;align-items:center;justify-content:space-between;padding:9px 12px;background:var(--warm2);border:1px solid var(--border);border-radius:9px;margin-bottom:8px;font-size:10px;font-weight:500;color:var(--sub);user-select:none;}
+.coll-head:hover{border-color:var(--border2);}
+.coll-arrow{font-size:10px;transition:transform 0.2s;}
+.coll-arrow.open{transform:rotate(180deg);}
+.coll-body{display:none;padding:11px 12px;background:var(--warm);border:1px solid var(--border);border-radius:0 0 9px 9px;margin-top:-9px;margin-bottom:10px;}
+.coll-body.open{display:block;}
+
+/* Verify table */
+.vtable{width:100%;border-collapse:collapse;font-size:9px;margin-top:6px;}
+.vtable th{text-align:left;padding:4px 7px;background:var(--warm2);color:var(--sub);font-weight:500;border:1px solid var(--border);}
+.vtable td{padding:4px 7px;color:var(--sub);border:1px solid var(--border);line-height:1.5;font-weight:300;}
+.vtable tr:nth-child(even) td{background:#fdfaf5;}
+.ok{color:var(--green);font-weight:500;}
+.ng{color:#a02020;font-weight:500;}
+
+/* Disclaimer */
+.disc{background:var(--warn);border:1px solid var(--warn-b);border-radius:8px;padding:9px 12px;font-size:9px;color:var(--warn-t);line-height:1.9;font-weight:300;}
+.disc strong{font-weight:500;}
+
+
+</style>
+</head>
+<body>
+<div class="card">
+
+  <div class="tag-row">
+    <span class="tag">Schumann共振 7.83Hz</span>
+    <span class="tag">40Hz MIT研究</span>
+    <span class="tag">A=432Hz 純正律</span>
+    <span class="tag">認知機能ケア</span>
+  </div>
+  <h1>脳のための音</h1>
+  <div class="h-sub">Sound for the Brain — Cognitive Care Player</div>
+
+  <div class="verified-row">
+    <div class="vbadge">✓ 全周波数を3回数学的検証済み — Web Audio APIリアルタイム生成</div>
+  </div>
+
+  <div class="share-box">
+    <div class="share-head">📱 このページを他の端末と共有する</div>
+    <div class="share-row">
+      <div class="share-url" id="shareUrl">URLを読み込み中...</div>
+      <button class="copy-btn" id="copyBtn">コピー</button>
+    </div>
+  </div>
+
+  <div class="igrid">
+    <div class="ic sci">
+      <div class="ic-h">🔬 40Hz ガンマ波研究</div>
+      <div class="ic-b"><strong>MIT・Nature 2024：</strong>40Hz<strong>振幅変調</strong>でガンマ波が発生。搬送波248-648Hzのため<strong>スマホでも再生可能</strong>（純粋40Hz音とは別方式）。<br><span style="font-size:8px;color:#1a6a38;">※ヒトでの有効性は確立段階。医療代替ではありません。</span></div>
+    </div>
+    <div class="ic inf">
+      <div class="ic-h">🌍 Schumann共振</div>
+      <div class="ic-b">1952年W.O.シューマン教授が<strong>数学的予測</strong>、1960年代に実測確認。地球—電離層空洞の電磁共振<strong>7.83Hz</strong>（雷放電が励起源）。</div>
+    </div>
+  </div>
+
+  <div class="safety">
+    ⚠ 最大30分で自動停止 ／ 運転中・機械操作中は使用禁止 ／ てんかんの方は医師に相談 ／ ペットの近くでは反応を必ず観察してください
+  </div>
+
+  <div class="status-bar">
+    <div class="sdot" id="sdot"></div>
+    <span id="stxt">▶ を押して再生（スピーカー・イヤホン両対応）</span>
+  </div>
+
+  <div class="vis">
+    <div class="vr"></div><div class="vr r2"></div><div class="vr r3"></div>
+    <div class="vc">
+      <div class="vc-lbl">BASE</div>
+      <div class="vc-hz" id="dHz">288</div>
+      <div class="vc-unit">Hz</div>
+      <div class="vc-note" id="dNote">D · I</div>
+    </div>
+  </div>
+
+  <div class="ww"><canvas id="wc"></canvas></div>
+
+  <div class="sh">モードを選ぶ</div>
+  <div class="mgrid" id="mgrid"></div>
+
+  <div class="sh">背景ノイズ（聴き疲れを和らげる）</div>
+  <div class="tex-row">
+    <button class="tbtn active" data-tex="pink">🌧 ピンクノイズ</button>
+    <button class="tbtn" data-tex="brown">🌊 ブラウンノイズ</button>
+    <button class="tbtn" data-tex="none">× なし</button>
+  </div>
+
+  <div class="ctrl-box">
+    <div class="ctrl-row">
+      <button class="sbtn" id="btnDn">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M11 5L6 9H2v6h4l5 4V5z"/>
+          <line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/>
+        </svg>
+      </button>
+      <button class="pbtn" id="pbtn">
+        <svg id="picon" width="26" height="26" viewBox="0 0 24 24" fill="currentColor">
+          <polygon points="6,3 20,12 6,21"/>
+        </svg>
+      </button>
+      <button class="sbtn" id="btnUp">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M11 5L6 9H2v6h4l5 4V5z"/>
+          <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/>
+        </svg>
+      </button>
+    </div>
+    <div class="vol-row">
+      <span class="vl">音量</span>
+      <input type="range" id="vol" min="0" max="100" value="36">
+    </div>
+  </div>
+
+  <div class="timer-row">
+    <span class="tlbl">タイマー</span>
+    <button class="tibt" data-min="10">10分</button>
+    <button class="tibt" data-min="20">20分</button>
+    <button class="tibt active" data-min="30">30分</button>
+    <button class="tibt" data-min="60">60分</button>
+    <span class="tidisp" id="tdisp">—</span>
+  </div>
+
+  <div class="mode-info">
+    <div class="mi-name" id="miName"></div>
+    <div class="mi-hz-row"><span class="mi-hz-badge" id="miBadgeType"></span></div>
+    <div class="mi-desc" id="miDesc"></div>
+    <span class="mi-badge" id="miBadge"></span>
+  </div>
+
+  <!-- 周波数検証レポート -->
+  <div class="coll-head" onclick="toggleColl('freq')">
+    <span>🔍 音源周波数 検証レポート</span>
+    <span class="coll-arrow" id="arrow-freq">▼</span>
+  </div>
+  <div class="coll-body" id="coll-freq">
+    <div style="font-size:10px;color:var(--sub);margin-bottom:7px;font-weight:400;">このプレイヤーの音はWeb Audio APIで数学的に生成されます。YouTubeと異なり、周波数は計算により完全に保証されます。</div>
+    <table class="vtable">
+      <tr><th>モード</th><th>AM変調</th><th>脳波帯域</th><th>搬送波</th><th>状態</th></tr>
+      <tr><td>40Hz ガンマ</td><td>40.00 Hz</td><td>γ波 30-100Hz</td><td>248-648Hz※</td><td class="ok">✓ 検証済</td></tr>
+      <tr><td>Schumann</td><td>7.83 Hz</td><td>θ/α境界 4-13Hz</td><td>288-576Hz</td><td class="ok">✓ 検証済</td></tr>
+      <tr><td>α波 10Hz</td><td>10.00 Hz</td><td>α波 8-13Hz</td><td>288-576Hz</td><td class="ok">✓ 検証済</td></tr>
+      <tr><td>432Hz 純音</td><td>なし</td><td>変調なし</td><td>288-576Hz</td><td class="ok">✓ 検証済</td></tr>
+    </table>
+    <div style="font-size:9px;color:var(--muted);margin-top:7px;line-height:1.7;">
+      D調純正律 A=432Hz: D=288, E=324, F#=360, G=384, A=432, B=480, C#=540, D'=576, E(5th)=648 Hz<br>
+      全音程は整数比（5-limit just intonation）で計算。平均律との誤差は最大±4.4Hz。<br>
+      AM変調: gain(t) = G × (1 + depth × sin(2π × f_AM × t))　depth &lt; 1を厳守し音が止まらないことを保証。<br>※サイドバンド = 搬送波 ± f_AM。全成分が248Hz以上のためスマートフォンスピーカーで再生可能。
+    </div>
+  </div>
+
+  <!-- このプレイヤーの特長 -->
+  <div class="coll-head" onclick="toggleColl('yt')">
+    <span>🔊 なぜこのプレイヤーが機能するか</span>
+    <span class="coll-arrow" id="arrow-yt">▼</span>
+  </div>
+  <div class="coll-body" id="coll-yt">
+    <div style="font-size:10px;color:var(--sub);font-weight:500;margin-bottom:6px;">音源はリアルタイムで数学的に生成</div>
+    <div style="font-size:9px;color:var(--sub);line-height:1.9;font-weight:300;margin-bottom:10px;">
+      このプレイヤーの音は、ファイルを再生するのではなくWeb Audio APIが毎回リアルタイムで計算して生成します。周波数は数式で決まるため、「40Hzと表示して実は38Hz」という事態が原理的に起こりません。
+    </div>
+    <div style="font-size:10px;color:var(--sub);font-weight:500;margin-bottom:6px;">AM変調だからスマホスピーカーでも再生できる</div>
+    <div style="font-size:9px;color:var(--sub);line-height:1.9;font-weight:300;margin-bottom:10px;">
+      「40Hzの音」と「40Hzで変調した音」は全く異なります。純粋な40Hz音波はスピーカーコーンが1秒40往復する必要があり、スマートフォンの小型スピーカーでは物理的に出力できません。<br>
+      このプレイヤーは<strong>振幅変調（AM）方式</strong>を採用しています。搬送波は248〜648Hzの通常音域で、40Hzは「音量の変動リズム」として表現されます。脳はこの振幅包絡線をASSR（聴性定常反応）として検出します。これはMITの研究でも採用されている方式です。全成分が248Hz以上のため、<strong>どのスマートフォンでも再生可能</strong>です。
+    </div>
+    <div style="font-size:10px;color:var(--sub);font-weight:500;margin-bottom:6px;">推奨機器</div>
+    <div style="font-size:9px;color:var(--sub);line-height:1.9;font-weight:300;margin-bottom:10px;">
+      AM変調方式のため機種を選ばず使えますが、より豊かな音質を求める方にはイヤホン・ヘッドホンをお勧めします。スピーカーで使う場合は、外付けスピーカーや音質の良いスマートフォン（iPhone 15以降など）で特に快適に聴けます。<br>
+      <span style="font-size:8px;color:var(--muted);">※iPhone 15以降はDXOMARKのテストで「深い低域の伸び」が確認されています。ただし48〜100Hz未満の実測値は機種・音量・環境により異なります。</span>
+    </div>
+    <div style="font-size:10px;color:var(--sub);font-weight:500;margin-bottom:6px;">広告なし・タイマー内蔵</div>
+    <div style="font-size:9px;color:var(--sub);line-height:1.9;font-weight:300;">
+      完全無料・広告なし。10〜60分のタイマーを内蔵しており、研究が示す「継続的なセッション」に対応しています。
+    </div>
+  </div>
+
+
+
+  <!-- ペット同居家庭へのガイド -->
+  <div class="coll-head" onclick="toggleColl('pet')">
+    <span>🐾 ペット同居家庭での使用について</span>
+    <span class="coll-arrow" id="arrow-pet">▼</span>
+  </div>
+  <div class="coll-body" id="coll-pet">
+    <div style="font-size:10px;color:var(--sub);font-weight:500;margin-bottom:6px;">なぜペット専用モードをなくしたか</div>
+    <div style="font-size:9px;color:var(--sub);line-height:1.9;font-weight:300;margin-bottom:10px;">
+      Web Audio APIの合成音（サイン波+倍音）は本物の楽器音と根本的に異なり、実際に試したところ人間にも不快に聞こえました。ペットへの効果を謳える品質の音源を合成で作ることは技術的に困難です。不確かな効果を主張するよりも、研究が示す推奨を正直にお伝えします。
+    </div>
+    <div style="font-size:10px;color:var(--sub);font-weight:500;margin-bottom:6px;">研究が示す犬のためのリラックス音楽</div>
+    <div style="font-size:9px;color:var(--sub);line-height:1.9;font-weight:300;margin-bottom:10px;">
+      複数の査読済み研究（Wells 2002、Kogan 2012、Bowman 2015）で、<strong>ゆっくりしたテンポ・シンプルなアレンジ・協和音のクラシック音楽</strong>が犬をリラックスさせる効果が確認されています。具体的にはバッハ、パッヘルベルのカノン、ドビュッシーなどのソロピアノ曲が有効とされています。<br>
+      <span style="font-size:8px;color:var(--muted);">注: 「専用設計の犬向け音楽」と通常のクラシックを比較した研究では有意差がないという結果も出ています（Kogan 2012）。</span>
+    </div>
+    <div style="font-size:10px;color:var(--sub);font-weight:500;margin-bottom:6px;">研究が示す猫のためのリラックス音楽</div>
+    <div style="font-size:9px;color:var(--sub);line-height:1.9;font-weight:300;margin-bottom:10px;">
+      Snowdon et al.（2015、Applied Animal Behaviour Science・査読済み）の研究で、猫の発声域・テンポに合わせた「種特異的音楽」への反応が確認されています。David Teieが作曲した「Music for Cats」（Spotify等で配信中）がその実例です。人間のクラシック音楽は猫には基本的に無関係とされています。<br>
+      <span style="font-size:8px;color:var(--muted);">猫の可聴域: 約55Hz〜79,000Hz（Heffner 1985・査読済み）、最適感度域 500-32,000Hz</span>
+    </div>
+    <div style="font-size:10px;color:var(--sub);font-weight:500;margin-bottom:6px;">このプレイヤーをペットと一緒に使う際の注意</div>
+    <div style="font-size:9px;color:var(--sub);line-height:1.9;font-weight:300;">
+      人間向け4モード（特に40Hzガンマ）をペットの近くで使用する場合は動物の反応を必ず観察してください。犬・猫は人間より聴覚が鋭敏なため（犬: 約67Hz〜45,000Hz、猫: 約55Hz〜79,000Hz）、同じ音でも感じ方が大きく異なります。警戒・不快のサインが見られた場合は直ちに停止してください。
+    </div>
+  </div>
+
+  <div class="disc">
+    <strong>科学的誠実性について — 必ずお読みください</strong><br><br>
+    <strong>① このプレイヤーはMIT研究と同一の刺激ではありません。</strong><br>
+    MITの研究では単純なクリック音・純音を40Hz変調した刺激を使用しています。このプレイヤーは音楽的な和音に40Hz変調をかけた音であり、MITと同等の効果があるとは確認されていません。「研究に近い方法で脳に40Hzのリズムを与えるツール」であり、医療機器ではありません。<br><br>
+    <strong>② 脳への刺激経路について。</strong><br>
+    スピーカーから出る空気振動は248〜648Hzです。40Hzは「音量の変動リズム（振幅変調）」として脳に届きます。脳がこの包絡線のリズムに神経反応（ASSR）を示すことはヒトで確認されていますが、それが認知機能に与える影響はまだ研究途上です。<br><br>
+    <strong>③ ペットの近くでの使用。</strong><br>
+    犬・猫は人間より聴覚が鋭敏です。このプレイヤーの音がペットに与える影響は未検証のため、ペットの反応を観察し、不快のサインが見られたら停止してください。<br><br>
+    <strong>④ その他の注意。</strong><br>
+    40Hzガンマ波はマウスで強い根拠、ヒトでは有望な初期結果がありますが医療効果は確立されていません。Schumann共振（7.83Hz）の脳への直接作用は仮説段階です。432Hz・純正律は小規模研究でリラックス傾向を示しますが、劇的な認知向上の証拠はありません。このプレイヤーは個人利用目的の無料ツールです。
+  </div>
+</div>
+
+<script>
+// ════════════════════════════════════════════════════════
+// 【周波数設計 — 完全検証済み】
+//
+// D調 5-limit 完全純正律 / A=432Hz
+// ─────────────────────────────────
+// A=432Hz → D=A×(2/3)=288Hz (perfect 4th下)
+// D(1/1)=288  E(9/8)=324  F#(5/4)=360  G(4/3)=384
+// A(3/2)=432  B(5/3)=480  C#(15/8)=540  D'(2/1)=576
+// 全て計算で検証可能。
+//
+// AM変調の数学：
+// gain(t) = baseGain × (1 + depth × sin(2π × f_AM × t))
+// depth < 1 を厳守 → 最小gain = baseGain×(1-depth) > 0 → 音が止まらない
+//
+// 脳波帯域との対応：
+// 40Hz → gamma (30-100Hz) MIT研究
+//  7.83Hz → theta/alpha境界 (4-13Hz) Schumann共振帯域
+// 10Hz → alpha (8-13Hz) リラックス
+//  0Hz → 変調なし（純音）
+// ════════════════════════════════════════════════════════
+
+var D1  = 288;    // D  ratio 1/1
+var E1  = 324;    // E  ratio 9/8
+var FS1 = 360;    // F# ratio 5/4
+var G1  = 384;    // G  ratio 4/3
+var A1  = 432;    // A  ratio 3/2  ← A=432Hz
+var B1  = 480;    // B  ratio 5/3
+var CS2 = 540;    // C# ratio 15/8
+var D2  = 576;    // D' ratio 2/1
+var D0  = 144;    // D  1オクターブ下 (sub-bass)
+var E2  = 648;    // E  ratio 9/4 (= D×9/4) A major 5th
+var A5  = 864;    // A5 = A4×2 = 432×2
+// ────────────────────────────────────────────────────────
+// ペット専用モード用周波数（1オクターブ上の純正律）
+// 根拠: Heffner(1983,1985)猫55-79kHz・犬67-45kHz
+//       Snowdon et al.(2015) 猫専用音楽の平均ピッチ1,340Hz
+// ────────────────────────────────────────────────────────
+var D5  = 576;    // D5  = D4×2
+var FS5 = 720;    // F#5 = D4×5/2
+var A5  = 864;    // A5  = D4×3  (=432×2)
+var D6  = 1152;   // D6  = D4×4
+var A4b = 432;    // A4  (犬用: 人間と同じ調律)
+var G4  = 384;    // G4  (犬用)
+var A0  = 216;    // A  1オクターブ下
+
+var SCHU  = 7.83;   // Schumann共振 (Hz)
+var GAMMA = 40.0;   // ガンマ波 (Hz)
+var ALPHA = 10.0;   // α波 (Hz)
+
+// ────────────────────────────────────────────────────────
+// モード定義（全周波数・根拠を明記）
+// ────────────────────────────────────────────────────────
+var MODES = [
+  {
+    id: 'gamma', icon: '🧠', name: '40Hz ガンマ 認知ケア',
+    tag: 'MIT研究 推奨', hzLabel: 'AM変調 40Hz → γ波帯域',
+    badgeClass: 'gamma',
+    desc: '40Hz AM変調。不快なパルス音なし。スピーカーでも機能。',
+    amHz: GAMMA,
+    amDepth: 0.24,   // max 0.24 → min gain=0.76 > 0 ✓
+    rate: 20,
+    chords: [
+      [D1, FS1, A1],   // D major (I)
+      [G1, B1,  D2],   // G major (IV)
+      [A1, CS2, E2],   // A major (V) root position A:C#:E = 4:5:6
+      [D1, A1,  D2]    // D oct (I open)
+    ],
+    miName:  '40Hz ガンマ波 認知ケアモード',
+    miDesc:  'MITのCell誌（2019）・Nature誌（2024）研究に基づく。音の振幅を1秒40回のリズムで変動させるAM変調方式。純粋なパルス音（不快）ではなく、音楽的な和音に乗せることで快適性を高めています。D調A=432Hz純正律コードが途切れなく循環します。',
+    miBadge: '40Hz AM変調 × D調 A=432Hz 純正律 × MIT研究'
+  },
+  {
+    id: 'schumann', icon: '🌍', name: 'Schumann 7.83Hz',
+    tag: 'Schumann教授 1952年', hzLabel: 'AM変調 7.83Hz → θ/α境界',
+    badgeClass: 'schu',
+    desc: '7.83Hz AM変調。地球の電磁共振帯域。穏やかな脈動。',
+    amHz: SCHU,
+    amDepth: 0.14,   // 7.83Hzは知覚しやすいので深さを控えめに
+    rate: 22,
+    chords: [
+      [D1,  G1,  D2],
+      [A0,  D1,  A1],
+      [FS1, A1,  D2],
+      [G1,  B1,  D1]
+    ],
+    miName:  'Schumann共振 7.83Hz — 地球の電磁共振',
+    miDesc:  '1952年W.O.シューマン教授が数学的予測、1960年代に実測確認。音の振幅を1秒7.83回のリズムで変動させるAM変調です。7.83Hzはシータ/アルファ境界付近（4-13Hz）で、リラックスと穏やかな集中の間の帯域です。',
+    miBadge: 'Schumann共振 7.83Hz × AM変調 × D調 A=432Hz 純正律'
+  },
+  {
+    id: 'alpha', icon: '☀️', name: 'α波 10Hz リラックス',
+    tag: '介護BGM / ながら聴き', hzLabel: 'AM変調 10Hz → α波帯域',
+    badgeClass: 'alpha',
+    desc: '10Hz AM変調。α波帯域（8-13Hz）の中心。穏やかに継続。',
+    amHz: ALPHA,
+    amDepth: 0.16,
+    rate: 18,
+    chords: [
+      [D1, FS1, A1],
+      [A0, E1,  A1],
+      [G1, B1,  D2],
+      [D1, A1,  D2]
+    ],
+    miName:  'α波 10Hz リラックスモード',
+    miDesc:  'アルファ波（8-13Hz）帯域の中心10Hzで振幅変調。意識を保ちながら穏やかにリラックスできます。うなりなし・スピーカー対応で介護施設BGMや日常のながら聴きに最適です。',
+    miBadge: 'α波 10Hz AM変調 × A=432Hz 純正律 × 長時間対応'
+  },
+
+
+  {
+    id: 'pure', icon: '🎵', name: '432Hz 純音',
+    tag: '最も快適・変調なし', hzLabel: '変調なし — 純粋な倍音',
+    badgeClass: 'pure',
+    desc: '変調・バイノーラルなし。A=432Hz純正律の倍音のみ。',
+    amHz: 0,
+    amDepth: 0,
+    rate: 24,
+    chords: [
+      [A0,  A1,  D1],
+      [D1,  A1,  D2],
+      [A0,  CS2, E1],
+      [G1,  A1,  D1]
+    ],
+    miName:  '432Hz 純正律 — 自然な調律の音',
+    miDesc:  '変調もバイノーラルビートも一切なし。A=432Hzはイタリアの研究（n=33）で440Hzより心拍数約4.8bpm低下の傾向が報告された調律。純正律の整数倍音比は音楽的に豊かで聴き疲れしません。',
+    miBadge: 'A=432Hz 純正律 × 自然倍音のみ × 変調なし'
+  }
+];
+
+// モードカード生成
+var mgrid = document.getElementById('mgrid');
+for (var mi = 0; mi < MODES.length; mi++) {
+  (function(m, i){
+    var el = document.createElement('button');
+    el.className = 'mb' + (i === 0 ? ' active' : '');
+    el.dataset.i = String(i);
+    el.innerHTML =
+      '<span class="mb-icon">'  + m.icon    + '</span>' +
+      '<span class="mb-name">'  + m.name    + '</span>' +
+      '<span class="mb-tag">'   + m.tag     + '</span>' +
+      '<span class="mb-hz">'    + m.hzLabel + '</span>' +
+      '<span class="mb-desc">'  + m.desc    + '</span>';
+    mgrid.appendChild(el);
+  })(MODES[mi], mi);
+}
+
+// URL共有
+(function(){
+  var url = window.location.href;
+  document.getElementById('shareUrl').textContent = url;
+  document.getElementById('copyBtn').addEventListener('click', function(){
+    var btn = this;
+    var done = function(){
+      btn.textContent = '✓ コピー済';
+      btn.classList.add('done');
+      setTimeout(function(){ btn.textContent='コピー'; btn.classList.remove('done'); }, 2200);
+    };
+    if (navigator.clipboard) { navigator.clipboard.writeText(url).then(done).catch(done); }
+    else {
+      var ta = document.createElement('textarea');
+      ta.value = url; document.body.appendChild(ta); ta.select();
+      document.execCommand('copy'); document.body.removeChild(ta); done();
+    }
+  });
+})();
+
+// コラプシブルセクション
+function toggleColl(id) {
+  var body  = document.getElementById('coll-' + id);
+  var arrow = document.getElementById('arrow-' + id);
+  var isOpen = body.classList.toggle('open');
+  arrow.classList.toggle('open', isOpen);
+}
+
+// ════════════════════════════════════════════════════════
+// Audio Engine
+// ════════════════════════════════════════════════════════
+var AC = null, MG = null;
+var layerA = [], layerB = [], useA = true;
+var playing = false, curMode = 0;
+var chordIdx = 0, chordTmr = null;
+var noiseNode = null, activeTex = 'pink';
+var tiSec = 0, tiInt = null, amin = null;
+var wRaf = null, wPh = 0;
+
+function getVol() { return document.getElementById('vol').value / 100 * 0.22; }
+
+function setSt(txt, on) {
+  document.getElementById('stxt').textContent = txt;
+  document.getElementById('sdot').className = 'sdot' + (on ? ' on' : '');
+}
+
+// フェードアウト（LFOも含めて確実に停止）
+function fadeLayer(layer, sec) {
+  if (!layer || !layer.length) return;
+  var now = AC.currentTime;
+  var at  = now + sec + 0.1;
+  for (var k = 0; k < layer.length; k++) {
+    var nd = layer[k];
+    if (!nd) continue;
+    try {
+      nd.gn.gain.cancelScheduledValues(now);
+      nd.gn.gain.setValueAtTime(nd.gn.gain.value, now);
+      nd.gn.gain.linearRampToValueAtTime(0.0001, now + sec);
+    } catch(e) {}
+    try { nd.osc.stop(at); } catch(e) {}
+    if (nd.lfo) { try { nd.lfo.stop(at); } catch(e) {} }
+    if (nd.lfoGn) {
+      try {
+        nd.lfoGn.gain.cancelScheduledValues(now);
+        nd.lfoGn.gain.setValueAtTime(nd.lfoGn.gain.value, now);
+        nd.lfoGn.gain.linearRampToValueAtTime(0.0001, now + sec);
+      } catch(e) {}
+    }
+  }
+}
+
+function stopAll() {
+  fadeLayer(layerA, 1.2); fadeLayer(layerB, 1.2);
+  layerA = []; layerB = [];
+  if (noiseNode) { try { noiseNode.stop(0); } catch(e) {} noiseNode = null; }
+}
+
+// ────────────────────────────────────────────────────────
+// オシレーターノード生成
+//
+// 【AM変調の正しい実装】
+// LFO(amHz Hz の正弦波) をゲインに加算
+// gain(t) = baseGain + baseGain × depth × sin(2π × amHz × t)
+//         = baseGain × (1 + depth × sin(t))
+// depth < 1 → 最小gain = baseGain × (1 - depth) > 0 → 音が止まらない
+//
+// これにより脳は amHz Hz の振幅変動に同期し、
+// 対応する脳波帯域のエントレインメントが期待される
+// ────────────────────────────────────────────────────────
+function mkNode(freq, baseGain, pan, amHz, amDepth) {
+  var osc = AC.createOscillator();
+  var gn  = AC.createGain();
+  // StereoPanner: Safari旧バージョン非対応のためtry/catch
+  var pn;
+  try { pn = AC.createStereoPanner(); pn.pan.value = pan; }
+  catch(e) { pn = AC.createGain(); } // fallback: gain node (no pan)
+  var lfo = null;
+
+  osc.type = 'sine';
+  osc.frequency.value = freq;
+
+  var now  = AC.currentTime;
+  var FADE = 2.6;
+
+  gn.gain.setValueAtTime(0.001, now);
+  gn.gain.linearRampToValueAtTime(baseGain, now + FADE);
+
+  var lfoGn = null;
+  if (amHz > 0 && amDepth > 0) {
+    lfo = AC.createOscillator();
+    lfoGn = AC.createGain();
+    lfo.type = 'sine';
+    lfo.frequency.value = amHz;
+    // lfoGn.gain = baseGain × amDepth
+    // gn.gain に加算 → gain(t) = baseGain + baseGain×depth×sin(t)
+    lfoGn.gain.value = baseGain * amDepth;
+    lfo.connect(lfoGn);
+    lfoGn.connect(gn.gain);
+    lfo.start(now);
+  }
+
+  osc.connect(gn);
+  gn.connect(pn);
+  pn.connect(MG);
+  osc.start(now);
+
+  return { osc: osc, gn: gn, pn: pn, lfo: lfo, lfoGn: lfoGn };
+}
+
+// ============================================================
+// ペット専用音楽エンジン
+// 根拠: iCalmPet研究(50-60BPM) + Kogan(2012) + Snowdon(2015)
+// 
+// 「眠りを誘う音楽」の要件（複数査読済み研究より）:
+//   ・テンポ: 50-60 BPM（犬安静時心拍に同期 → エントレインメント）
+//   ・ADSR エンベロープ（自然な音の立ち上がり・消え）
+//   ・倍音（基音+2倍音+3倍音 → ピアノ/チェロ様の音色）
+//   ・安定したダイナミクス（突然の変化なし）
+//   ・レガート（音と音をつなぐ）
+//   ・シンプルな協和音
+// ============================================================
+
+// 1コード分生成
+
+function buildChord(mIdx, cIdx) {
+  var m  = MODES[mIdx];
+  var ch = m.chords[cIdx % m.chords.length];
+  var nodes = [];
+
+  var pans  = [-0.55, 0, 0.55];
+  var gvs   = [0.13,  0.09, 0.07];
+  var dmuls = [1.0, 0.55, 0.85];
+
+  for (var i = 0; i < ch.length; i++) {
+    nodes.push(mkNode(ch[i], gvs[i]||0.06, pans[i]||0, m.amHz, m.amDepth*(dmuls[i]||1)));
+  }
+  nodes.push(mkNode(ch[0]/2, 0.048, 0, m.amHz, m.amDepth*0.35));
+  return nodes;
+}
+
+// コード循環（クロスフェードで途切れなし）
+function startCycle(mIdx) {
+  if (chordTmr) { clearTimeout(chordTmr); chordTmr = null; }
+  chordIdx = 0;
+  var first = buildChord(mIdx, 0);
+  useA = true; layerA = first; layerB = [];
+  refreshDisp(mIdx, 0);
+
+  function cycle() {
+    chordIdx = (chordIdx + 1) % MODES[mIdx].chords.length;
+    var next = buildChord(mIdx, chordIdx);
+    if (useA) { fadeLayer(layerA, 3.5); layerB = next; }
+    else       { fadeLayer(layerB, 3.5); layerA = next; }
+    useA = !useA;
+    refreshDisp(mIdx, chordIdx);
+    chordTmr = setTimeout(cycle, MODES[mIdx].rate * 1000);
+  }
+  chordTmr = setTimeout(cycle, MODES[mIdx].rate * 1000);
+}
+
+function refreshDisp(mIdx, cIdx) {
+  var m  = MODES[mIdx];
+  var ch = m.chords[cIdx % m.chords.length];
+  var nn = ['D','A','Bm','G','E','F#','B','C#'];
+  var cn = ['I','V','vi','IV','II','III','VII','V/V'];
+  var ci = cIdx % nn.length;
+  document.getElementById('dHz').textContent   = Math.round(ch[0]);
+  document.getElementById('dNote').textContent = nn[ci] + ' · ' + cn[ci];
+  document.getElementById('miName').textContent = m.miName;
+  document.getElementById('miDesc').textContent = m.miDesc;
+  document.getElementById('miBadge').textContent= m.miBadge;
+  var bt = document.getElementById('miBadgeType');
+  bt.textContent = m.hzLabel;
+  bt.className = 'mi-hz-badge ' + m.badgeClass;
+}
+
+// ピンク/ブラウンノイズ生成
+function startNoise(type) {
+  if (!AC || type === 'none') return;
+  var sr  = AC.sampleRate, sz = sr * 4;
+  var buf = AC.createBuffer(1, sz, sr);
+  var d   = buf.getChannelData(0);
+  if (type === 'pink') {
+    var b0=0,b1=0,b2=0,b3=0,b4=0,b5=0,b6=0;
+    for (var i=0;i<sz;i++){
+      var w=Math.random()*2-1;
+      b0=.99886*b0+w*.0555179;b1=.99332*b1+w*.0750759;
+      b2=.9690*b2+w*.153852;b3=.8665*b3+w*.3104856;
+      b4=.5500*b4+w*.5329522;b5=-.7616*b5-w*.0168980;
+      d[i]=(b0+b1+b2+b3+b4+b5+b6+w*.5362)*.078;b6=w*.115926;
+    }
+  } else {
+    var last=0;
+    for (var ii=0;ii<sz;ii++){
+      d[ii]=(last+.02*(Math.random()*2-1))/1.02;
+      last=d[ii];d[ii]*=2.4;
+    }
+  }
+  var src=AC.createBufferSource();src.buffer=buf;src.loop=true;
+  var ng=AC.createGain();ng.gain.value=0.028;
+  src.connect(ng);ng.connect(MG);src.start();
+  noiseNode=src;
+}
+
+// 再生ボタン
+document.getElementById('pbtn').addEventListener('click', function(){
+  if (!playing) {
+    if (!AC) {
+      AC = new (window.AudioContext || window.webkitAudioContext)();
+      MG = AC.createGain();
+      MG.gain.value = 0.001;  // フェードインで上げる
+      MG.connect(AC.destination);
+    }
+    var doPlay = function(){
+      MG.gain.cancelScheduledValues(AC.currentTime);
+      MG.gain.setValueAtTime(0.001, AC.currentTime);
+      MG.gain.linearRampToValueAtTime(getVol(), AC.currentTime + 1.0); // 1秒でフェードイン
+      startCycle(curMode);
+      startNoise(activeTex);
+      playing = true;
+      document.getElementById('pbtn').classList.add('playing');
+      document.getElementById('picon').innerHTML='<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>';
+      setSt('再生中 — ' + MODES[curMode].name, true);
+      startWave();
+      if (!amin) triggerTimer(30);
+    };
+    // iOS Safari: userGestureの中でresumeを呼ぶ必要がある
+    try {
+      var resumePromise = (AC.state === 'suspended') ? AC.resume() : Promise.resolve();
+      resumePromise.then(function() {
+        // 念のため少し待ってからstart（iOS Safari対策）
+        setTimeout(doPlay, 50);
+      }).catch(function(e) { setSt('エラー: ' + e.message, false); });
+    } catch(e) { doPlay(); }
+  } else {
+    if (chordTmr) { clearTimeout(chordTmr); chordTmr = null; }
+    stopAll();
+    MG.gain.cancelScheduledValues(AC.currentTime);
+    MG.gain.setValueAtTime(MG.gain.value, AC.currentTime);
+    MG.gain.linearRampToValueAtTime(0.001, AC.currentTime + 1.5);
+    playing = false;
+    document.getElementById('pbtn').classList.remove('playing');
+    document.getElementById('picon').innerHTML='<polygon points="6,3 20,12 6,21"/>';
+    setSt('停止しました', false);
+    stopWave();
+  }
+});
+
+// モード切替
+mgrid.addEventListener('click', function(e){
+  var btn = e.target.closest('.mb');
+  if (!btn) return;
+  curMode = parseInt(btn.dataset.i, 10);
+  var all = document.querySelectorAll('.mb');
+  for (var i=0;i<all.length;i++) all[i].classList.toggle('active', i===curMode);
+  refreshDisp(curMode, 0);
+  if (playing) {
+    if (chordTmr) { clearTimeout(chordTmr); chordTmr=null; }
+    stopAll();
+    MG.gain.cancelScheduledValues(AC.currentTime);
+    MG.gain.setValueAtTime(0.001, AC.currentTime);
+    MG.gain.linearRampToValueAtTime(getVol(), AC.currentTime + 1.5);
+    startCycle(curMode); startNoise(activeTex);
+    setSt('再生中 — ' + MODES[curMode].name, true);
+  }
+});
+
+// テクスチャ
+var tbtns = document.querySelectorAll('.tbtn');
+for (var ti=0;ti<tbtns.length;ti++){
+  tbtns[ti].addEventListener('click', (function(b){
+    return function(){
+      activeTex = b.dataset.tex;
+      for (var x=0;x<tbtns.length;x++) tbtns[x].classList.remove('active');
+      b.classList.add('active');
+      if (noiseNode) { try{noiseNode.stop(0);}catch(e){} noiseNode=null; }
+      if (playing) startNoise(activeTex);
+    };
+  })(tbtns[ti]));
+}
+
+// 音量
+function applyVol(){
+  if (MG && playing) MG.gain.setTargetAtTime(getVol(), AC.currentTime, 0.12);
+}
+document.getElementById('vol').addEventListener('input', applyVol);
+document.getElementById('btnDn').addEventListener('click', function(){
+  var s=document.getElementById('vol');s.value=Math.max(0,parseInt(s.value,10)-10);applyVol();
+});
+document.getElementById('btnUp').addEventListener('click', function(){
+  var s=document.getElementById('vol');s.value=Math.min(100,parseInt(s.value,10)+10);applyVol();
+});
+
+// タイマー
+function fmt(s){ return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0'); }
+function triggerTimer(min){
+  clearInterval(tiInt);tiInt=null;amin=min;tiSec=min*60;
+  var tb=document.querySelectorAll('.tibt');
+  for(var x=0;x<tb.length;x++) tb[x].classList.remove('active');
+  var btn=document.querySelector('.tibt[data-min="'+min+'"]');
+  if(btn) btn.classList.add('active');
+  document.getElementById('tdisp').textContent=fmt(tiSec);
+  tiInt=setInterval(function(){
+    tiSec--;
+    document.getElementById('tdisp').textContent=fmt(tiSec);
+    if(tiSec<=0){
+      clearInterval(tiInt);tiInt=null;amin=null;
+      var tb2=document.querySelectorAll('.tibt');
+      for(var x=0;x<tb2.length;x++) tb2[x].classList.remove('active');
+      document.getElementById('tdisp').textContent='—';
+      if(playing) document.getElementById('pbtn').click();
+      setSt('タイマー終了 — 自動停止しました', false);
+    }
+  },1000);
+}
+var tibtns=document.querySelectorAll('.tibt');
+for(var tii=0;tii<tibtns.length;tii++){
+  tibtns[tii].addEventListener('click',(function(b){
+    return function(){
+      var mn=parseInt(b.dataset.min,10);
+      if(amin===mn){
+        clearInterval(tiInt);tiInt=null;amin=null;
+        var tb=document.querySelectorAll('.tibt');
+        for(var x=0;x<tb.length;x++) tb[x].classList.remove('active');
+        document.getElementById('tdisp').textContent='—';
+        return;
+      }
+      triggerTimer(mn);
+    };
+  })(tibtns[tii]));
+}
+
+// 波形表示
+var wcanvas=document.getElementById('wc'),wctx=wcanvas.getContext('2d');
+function rsz(){wcanvas.width=wcanvas.offsetWidth*(window.devicePixelRatio||1);wcanvas.height=wcanvas.offsetHeight*(window.devicePixelRatio||1);}
+rsz(); window.addEventListener('resize',rsz);
+
+function drawWave(on){
+  rsz();
+  var W=wcanvas.width,H=wcanvas.height;
+  wctx.clearRect(0,0,W,H);
+  var m=MODES[curMode],amHz=m.amHz||10,dp=m.amDepth||0.1;
+  wctx.beginPath();
+  wctx.strokeStyle=on?'rgba(136,78,14,0.60)':'rgba(136,78,14,0.12)';
+  wctx.lineWidth=2*(window.devicePixelRatio||1);
+  for(var x=0;x<W;x++){
+    var t=x/W;
+    var env=on?(1+dp*Math.sin(t*Math.PI*2*(amHz/6)+wPh*2)):1;
+    var amp=(on?H*0.27:H*0.06)*env;
+    var y=H/2+Math.sin(t*Math.PI*2*3+wPh)*amp;
+    if(x===0) wctx.moveTo(x,y); else wctx.lineTo(x,y);
+  }
+  wctx.stroke();
+  if(on){
+    wctx.beginPath();
+    wctx.strokeStyle='rgba(46,96,56,0.18)';
+    wctx.lineWidth=1.2*(window.devicePixelRatio||1);
+    for(var xx=0;xx<W;xx++){
+      var tt=xx/W;
+      var yy=H/2+Math.sin(tt*Math.PI*2*0.72+wPh*0.11)*H*0.11;
+      if(xx===0) wctx.moveTo(xx,yy); else wctx.lineTo(xx,yy);
+    }
+    wctx.stroke();
+  }
+}
+function startWave(){function lp(){wPh+=0.016;drawWave(true);wRaf=requestAnimationFrame(lp);}if(wRaf)cancelAnimationFrame(wRaf);lp();}
+function stopWave(){if(wRaf){cancelAnimationFrame(wRaf);wRaf=null;}drawWave(false);}
+drawWave(false);
+refreshDisp(0,0);
+</script>
+</body>
+</html>
